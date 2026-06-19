@@ -1,0 +1,15 @@
+/* src/index.css */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #06080b;
+  font-family: ui-monospace, 'Share Tech Mono', Consolas, monospace;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}

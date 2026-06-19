@@ -1,0 +1,17 @@
+/* src/App.css */
+.app-root {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #06080b;
+}
+
+/* Contenedor relativo: el canvas de Phaser y los overlays de React
+   (MainMenu, GameOverScreen) se posicionan absolute dentro de este */
+.game-stage {
+  position: relative;
+  width: 1152px;
+  max-width: 100%;
+}
