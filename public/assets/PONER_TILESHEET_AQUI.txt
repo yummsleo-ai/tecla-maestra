@@ -1,0 +1,6 @@
+Coloca aquí: crosshairs_tilesheet.png
+
+Descarga: kenney.nl/assets/crosshair-pack (carpeta Tilesheet/, CC0)
+
+Si el archivo falta, el núcleo y las palabras usan el dibujo
+vectorial de respaldo (sin crosshairs), sin romper el juego.

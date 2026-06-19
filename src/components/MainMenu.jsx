@@ -1,12 +1,12 @@
 // src/components/MainMenu.jsx
 //
-// Menú principal del juego.
+// Equivalente al menu_layer (CanvasLayer) que construías por código en
+// _setup_menu() dentro de main.gd. Aquí es un componente React normal,
+// superpuesto sobre el canvas de Phaser con position:absolute.
 //
-// En lugar de crear el menú dentro de Phaser como en Godot,
-// aquí se usa un componente React que se muestra sobre el canvas.
-//
-// Al presionar "Iniciar", se envía el evento 'ui:start-game'
-// para que Phaser comience el juego.
+// La diferencia de fondo: en Godot el menú vivía DENTRO del árbol de
+// Phaser/Godot. Aquí vive en el DOM, encima del <canvas>, y se comunica
+// con la GameScene emitiendo 'ui:start-game' por el EventBus.
 
 import { useEffect, useState } from 'react';
 import { EventBus } from '../game/EventBus';

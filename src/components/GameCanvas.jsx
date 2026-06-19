@@ -1,9 +1,8 @@
 // src/components/GameCanvas.jsx
 //
-// Inicializa Phaser dentro de React.
-//
-// El juego usa GameScene como escena principal.
-// BootScene se conserva solo para pruebas y referencia.
+// Monta el juego Phaser dentro de un contenedor React.
+// A partir de la Fase 3, usa GameScene (la mecánica completa) en vez
+// de BootScene (que queda como archivo de referencia/prueba).
 
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';

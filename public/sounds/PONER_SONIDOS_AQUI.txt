@@ -1,0 +1,12 @@
+Coloca aquí estos 5 archivos (mp3):
+  type_key.mp3
+  word_ok.mp3
+  word_hit.mp3
+  combo_max.mp3
+  game_over.mp3
+
+Fuente sugerida: kenney.nl/assets (Interface Sounds / Impact Sounds, CC0)
+o freesound.org
+
+Si algún archivo falta, el juego sigue funcionando sin ese sonido
+(verás un warning en la consola del navegador, no un error).

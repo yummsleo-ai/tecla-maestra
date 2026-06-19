@@ -26,10 +26,29 @@ import {
 import WordEntity from '../entities/WordEntity';
 import Bullet from '../entities/Bullet';
 import { EventBus } from '../EventBus';
+import AudioManager from '../audio/AudioManager';
+import NebulaBackground from '../visuals/NebulaBackground';
+
+// Crosshair Kenney pack — tilesheet 64x64, margen 5px, 20 cols x 10 filas
+const CROSSHAIR_PATH = '/assets/crosshairs_tilesheet.png';
+const CROSSHAIR_TILE = 64;
+const CROSSHAIR_MARGIN = 5;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
+  }
+
+  preload() {
+    this.audioManager = new AudioManager(this);
+    this.audioManager.preload();
+
+    this.load.image('crosshairs', CROSSHAIR_PATH);
+    this.load.on('loaderror', (file) => {
+      if (file.key === 'crosshairs') {
+        console.warn('GameScene: crosshairs_tilesheet.png no encontrado en /public/assets/');
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -38,14 +57,34 @@ export default class GameScene extends Phaser.Scene {
 
   create() {
     this._resetState();
+    this.audioManager.create();
+    this._buildCrosshairFrames();
     this._buildBackground();
     this._buildHud();
     this._buildKeyboardInput();
     this._buildEventBusListeners();
 
-    // La escena arranca "dormida" — igual que tu GameState.MENU en main.gd.
-    // No spawnea nada hasta que React dispare 'ui:start-game'.
     this.isRunning = false;
+  }
+
+  _buildCrosshairFrames() {
+    // Recorta 2 frames del tilesheet de Kenney como texturas independientes:
+    // uno para el crosshair sobre la palabra seleccionada, otro para el núcleo
+    if (!this.textures.exists('crosshairs')) {
+      this.hasCrosshairs = false;
+      return;
+    }
+    this.hasCrosshairs = true;
+
+    this._addCrosshairFrame('crosshair-select', 8, 0);  // mira clásica
+    this._addCrosshairFrame('crosshair-nucleus', 7, 2);  // circular grande
+  }
+
+  _addCrosshairFrame(key, col, row) {
+    const step = CROSSHAIR_TILE + CROSSHAIR_MARGIN;
+    const x = col * step + CROSSHAIR_MARGIN;
+    const y = row * step + CROSSHAIR_MARGIN;
+    this.textures.get('crosshairs').add(key, 0, x, y, CROSSHAIR_TILE, CROSSHAIR_TILE);
   }
 
   _resetState() {
@@ -66,15 +105,20 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _buildBackground() {
-    this.cameras.main.setBackgroundColor(0x06080b);
+    this.cameras.main.setBackgroundColor(0x05060a);
 
-    const grid = this.add.graphics();
-    grid.lineStyle(1, 0x1a212b, 0.18);
-    for (let x = 0; x < SCREEN_WIDTH; x += 96) grid.lineBetween(x, 0, x, SCREEN_HEIGHT);
-    for (let y = 0; y < SCREEN_HEIGHT; y += 96) grid.lineBetween(0, y, SCREEN_WIDTH, y);
+    this.nebula = new NebulaBackground(this);
 
     this.nucleusGraphics = this.add.graphics();
     this.nucleusGraphics.setDepth(1);
+
+    if (this.hasCrosshairs) {
+      this.nucleusCrosshair = this.add
+        .image(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, 'crosshair-nucleus')
+        .setAlpha(0.55)
+        .setScale(0.85)
+        .setDepth(1);
+    }
 
     // Flash de pantalla — equivalente a flash_rect en main.gd
     this.flashRect = this.add
@@ -158,6 +202,9 @@ export default class GameScene extends Phaser.Scene {
         this._tryCompleteWord(true);
       } else if (event.key.length === 1) {
         this.typedText += event.key.toLowerCase();
+        if (this._findBestMatch()) {
+          this.audioManager.play('typeKey', { pitchVariation: 0.08, volume: 0.4 });
+        }
       }
 
       this._updateCurrentTarget();
@@ -229,6 +276,11 @@ export default class GameScene extends Phaser.Scene {
     const speed = data.speed * levelSpeedMultiplier(this.level, this.elapsedTime);
 
     const word = new WordEntity(this, pos, text, data.display, data.color, speed, data.points);
+
+    if (this.hasCrosshairs) {
+      word.setCrosshairTexture('crosshair-select');
+    }
+
     this.words.push(word);
   }
 
@@ -359,12 +411,15 @@ export default class GameScene extends Phaser.Scene {
       this._showFeedback('¡COMBO MÁXIMO! x10', '#ffe233');
       this._flash(0xffd91a, 0.38);
       this._createBurst(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, 0xffe033, 55);
+      this.audioManager.play('comboMax');
     } else if (this.comboMultiplier === 10) {
       this._showFeedback(`+${gained}  x10`, '#ffe033');
       this._flash(0xffd91a, 0.22);
+      this.audioManager.play('wordOk', { pitchVariation: 0.04 });
     } else {
       this._showFeedback(`+${gained}`, this._hexToCss(word.accentColor));
       this._flash(word.accentColor, 0.12);
+      this.audioManager.play('wordOk', { pitchVariation: 0.06 });
     }
 
     this._fireBullet(word);
@@ -404,6 +459,7 @@ export default class GameScene extends Phaser.Scene {
 
   _damageNucleus(word) {
     this._createBurst(word.x, word.y, 0xff4a3d, 30);
+    this.audioManager.play('wordHit');
     word.destroy();
     this.words = this.words.filter((w) => w !== word);
 
@@ -527,6 +583,7 @@ export default class GameScene extends Phaser.Scene {
     this.targetText.setText('');
     this.typedTextDisplay.setText('');
 
+    this.audioManager.play('gameOver');
     this._flash(0xff0000, 0.28);
 
     this.time.delayedCall(350, () => {
@@ -545,6 +602,7 @@ export default class GameScene extends Phaser.Scene {
   update(_time, delta) {
     const deltaSeconds = delta / 1000;
     this.pulseTime += deltaSeconds;
+    this.nebula.update(deltaSeconds);
     this._drawNucleus();
 
     if (!this.isRunning) return;
@@ -574,8 +632,13 @@ export default class GameScene extends Phaser.Scene {
     g.fillStyle(0x3d8cb3, 0.07 + pulse * 0.04);
     g.fillCircle(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, NUCLEUS_RADIUS + pulse * 6);
 
-    g.lineStyle(2, 0x8ee0f2, 0.55);
-    g.strokeCircle(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, NUCLEUS_RADIUS);
+    if (!this.hasCrosshairs) {
+      g.lineStyle(2, 0x8ee0f2, 0.55);
+      g.strokeCircle(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, NUCLEUS_RADIUS);
+    } else {
+      this.nucleusCrosshair.setScale(0.78 + pulse * 0.08);
+      this.nucleusCrosshair.rotation += 0.0035;
+    }
 
     g.fillStyle(0xc7f5ff, 0.92);
     g.fillCircle(NUCLEUS_POSITION.x, NUCLEUS_POSITION.y, 6 + pulse * 3);

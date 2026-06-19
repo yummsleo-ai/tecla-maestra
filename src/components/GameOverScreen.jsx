@@ -1,13 +1,12 @@
 // src/components/GameOverScreen.jsx
 //
-// Ranking global del juego.
+// Ahora con ranking global vía Supabase. Flujo:
+//   1. Al morir, se muestra un input para que el jugador ponga su nombre
+//   2. Al confirmar (ENTER o botón), se sube el score a Supabase
+//   3. Se muestra el Top 10 global
 //
-// Al finalizar la partida, el jugador registra su nombre
-// y su puntaje se guarda en Supabase.
-//
-// Luego se muestra la tabla de los 10 mejores jugadores.
-//
-// El récord local también se guarda para una respuesta instantánea.
+// El highscore LOCAL (localStorage) se mantiene como feedback instantáneo
+// sin esperar la respuesta de red.
 
 import { useEffect, useState } from 'react';
 import { EventBus } from '../game/EventBus';
